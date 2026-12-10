@@ -16,8 +16,9 @@ function [w, dw] = horner_eval(coeffs, z, precision)
 %       w         - wartosci wielomianu w(z)
 %       dw        - wartosci pochodnej w'(z)
 %
-%   Przyklad:
+%   Przyklad wywolania:
 %       [w, dw] = horner_eval([1, 0, 0, -1], 1 + 1i, 'double');
+%       [w_s, dw_s] = horner_eval([1, -1, -3, 5, -2], [0, 1+1i, -2], 'single');
 
     if nargin < 3 || isempty(precision)
         precision = 'double';

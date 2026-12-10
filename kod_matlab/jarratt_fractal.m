@@ -21,6 +21,10 @@ function [root_idx, iters, conv_rate, mean_iters] = jarratt_fractal(coeffs, x_li
 %       iters      - macierz liczby wykonanych iteracji
 %       conv_rate  - procent zbieznych punktow siatki
 %       mean_iters - srednia liczba iteracji dla zbieznych punktow
+%
+%   Przyklad wywolania:
+%       [idx, it, cr, mi] = jarratt_fractal([1, 0, 0, -1], [-2, 2], [-2, 2], 350, 1e-10, 40, 'double', 'jarratt', true);
+%       jarratt_fractal([1, 0, 0, -1], [-2, 2], [-2, 2], 300, 1e-5, 40, 'single', 'newton', true);
 
     if nargin < 2 || isempty(x_lim), x_lim = [-2, 2]; end
     if nargin < 3 || isempty(y_lim), y_lim = [-2, 2]; end

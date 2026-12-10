@@ -88,7 +88,7 @@ Program został zaimplementowany w języku MATLAB bez użycia narzędzi symbolic
 \addlinespace
 \texttt{jarratt\_fractal.m} & Generowanie i rysowanie fraktali Newtona--Jarratta (obszary zbieżności oraz mapa liczby iteracji na siatce $N \times N$). & We: \texttt{coeffs}, \texttt{x\_lim}, \texttt{y\_lim}, \texttt{N}, \texttt{tol}, \texttt{max\_iter}, \texttt{precision}, \texttt{method}, \texttt{make\_plot} \newline Wy: \texttt{root\_idx}, \texttt{iters}, \texttt{conv\_rate}, \texttt{mean\_iters} \\
 \addlinespace
-\texttt{test\_jarratt.m} & Skrypt testujący: uruchamia wszystkie eksperymenty dla 6 wielomianów, wyświetla tabele i zapisuje wykresy w \texttt{wykresy/}. & Uruchamiany komendą \texttt{test\_jarratt}. \\
+\texttt{main.m} & Główny skrypt testujący: uruchamia wszystkie eksperymenty dla 6 wielomianów, wyświetla tabele i zapisuje wykresy w \texttt{wykresy/}. & Uruchamiany komendą \texttt{main}. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -187,7 +187,7 @@ Rysunek~\ref{fig:fraktal2} przedstawia fraktal dla wielomianu P2 (brak symetrii 
     \label{fig:fraktal2}
 \end{figure}
 
-Dodatkowo sprawdzono zysk z wektoryzacji na siatce $150 \times 150$ ($22\,500$ punktów) dla $z^3 - 1$: wersja zwektoryzowana działa wielokrotnie szybciej niż równoważna podwójna pętla wywołująca metodę osobno dla każdego punktu (ponad $500\times$ szybciej przy osobnym wywoływaniu funkcji dla każdego punktu).
+Dodatkowo sprawdzono zysk z wektoryzacji na siatce $100 \times 100$ ($10\,000$ punktów) dla $z^3 - 1$: wersja zwektoryzowana działa wielokrotnie szybciej niż równoważna podwójna pętla wywołująca metodę osobno dla każdego punktu.
 
 % =========================================================================
 \section{Wnioski}

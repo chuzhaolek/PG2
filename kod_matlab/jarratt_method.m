@@ -20,6 +20,11 @@ function [z_out, iters, converged, history] = jarratt_method(coeffs, z0, tol, ma
 %       iters     - liczba iteracji dla kazdego punktu
 %       converged - macierz logiczna zbieznosci (true/false)
 %       history   - historia kolejnych przyblizen z_k (dla skalarnego z0)
+%
+%   Przyklad wywolania:
+%       [r, it, ok, hist] = jarratt_method([1, 0, 0, -1], 1.5 + 0.5i, 1e-12, 50, 'double');
+%       [r_s, it_s, ok_s] = jarratt_method([1, 0, 0, -1], [1+1i, -1-1i], 1e-5, 50, 'single');
+%       [r_n, it_n]       = jarratt_method([1, 0, 0, -1], 1.5 + 0.5i, 1e-12, 50, 'double', 'newton');
 
     if nargin < 5 || isempty(precision), precision = 'double'; end
     if nargin < 6 || isempty(method), method = 'jarratt'; end

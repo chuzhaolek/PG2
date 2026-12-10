@@ -15,6 +15,11 @@ function [all_roots, iters_per_root] = jarratt_all_roots(coeffs, tol, max_iter, 
 %   Wyjscie:
 %       all_roots      - wektor kolumnowy wyznaczonych pierwiastkow
 %       iters_per_root - liczba iteracji dla kazdego pierwiastka
+%
+%   Przyklad wywolania:
+%       [r, it]   = jarratt_all_roots([1, -1, -3, 5, -2], 1e-12, 100, 'double');
+%       [r_s, ~]  = jarratt_all_roots([1, 0, 0, -1], 1e-5, 100, 'single');
+%       [r_w, ~]  = jarratt_all_roots(poly(1:15), 1e-13, 150, 'double');
 
     if nargin < 4 || isempty(precision), precision = 'double'; end
     is_single = strcmpi(precision, 'single') || strcmpi(precision, 'complex64');

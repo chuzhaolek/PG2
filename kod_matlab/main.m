@@ -1,7 +1,9 @@
-%% TEST_JARRATT Skrypt testujacy metode Jarratta dla 6 wielomianow w C.
-% Porownuje metode Jarratta (double/complex128 i single/complex64) z funkcja
-% wbudowana roots() oraz zerami analitycznymi w 4 metrykach (blad bezwzgledny,
-% wzgledny, rezydualny oraz empiryczny rzad zbieznosci EOC).
+%% MAIN Glowny skrypt testujacy metode Jarratta dla 6 wielomianow w C.
+% Uruchomienie: wpisac `main` w oknie Command Window w folderze z plikami.
+% Skrypt porownuje metode Jarratta (double/complex128 i single/complex64) z
+% funkcja wbudowana roots() oraz zerami analitycznymi w 4 metrykach (blad
+% bezwzgledny, wzgledny, rezydualny oraz empiryczny rzad zbieznosci EOC),
+% generuje tabele w konsoli i zapisuje wykresy w podfolderze `wykresy/`.
 
 clear; clc; close all;
 if ~exist('wykresy', 'dir'), mkdir('wykresy'); end
@@ -149,17 +151,17 @@ saveas(gcf, fullfile('wykresy', 'fig5_fraktal_z3_jarratt.png'));
 saveas(gcf, fullfile('wykresy', 'fig6_fraktal_z3_newton.png'));
 fprintf('\nFraktal z^3-1: Jarratt sr. %.2f iter. vs Newton sr. %.2f iter.\n', mi_j3, mi_n3);
 
-%% 7. Porownanie wydajnosci: wersja zwektoryzowana vs petla (dla siatki 150x150)
-xg = linspace(-2, 2, 150); [Xg, Yg] = meshgrid(xg, xg); Zg = Xg + 1i*Yg;
+%% 7. Porownanie wydajnosci: wersja zwektoryzowana vs petla (dla siatki 100x100)
+xg = linspace(-2, 2, 100); [Xg, Yg] = meshgrid(xg, xg); Zg = Xg + 1i*Yg;
 tic; jarratt_method([1,0,0,-1], Zg, 1e-10, 30, 'double'); t_vec = toc;
 tic;
-for r = 1:150
-    for col = 1:150
+for r = 1:100
+    for col = 1:100
         jarratt_method([1,0,0,-1], Zg(r, col), 1e-10, 30, 'double');
     end
 end
 t_loop = toc;
-fprintf('Benchmark (150x150 pkt): wektoryzacja = %.3f s | petla = %.3f s (przyspieszenie %.1fx)\n', ...
+fprintf('Benchmark (100x100 pkt): wektoryzacja = %.3f s | petla = %.3f s (przyspieszenie %.1fx)\n', ...
     t_vec, t_loop, t_loop / t_vec);
 
 %% Funkcje pomocnicze skryptu testujacego

@@ -13,69 +13,42 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}[frame number]
 
-\definecolor{navy}{RGB}{20,55,105}
-\setbeamercolor{structure}{fg=navy}
-\setbeamercolor{frametitle}{bg=navy,fg=white}
-\setbeamercolor{title}{bg=navy,fg=white}
-
 \graphicspath{{wykresy/}}
 
 \title[Metoda Jarratta w $\mathbb{C}$ (P1)]{Wyznaczanie zer wielomianu w dziedzinie zespolonej metodą Jarratta}
-\subtitle{Fraktale Newtona--Jarratta oraz analiza błędów numerycznych (Projekt 1)}
+\subtitle{Fraktale Newtona--Jarratta oraz analiza błędów numerycznych}
 \author{[Imię Nazwisko 1] \and [Imię Nazwisko 2]}
 \institute{Metody Numeryczne (IAD) --- Laboratorium, Semestr 26Z}
 \date{\today}
 
 \begin{document}
 
-% =========================================================================
-% SLAJD 1: TYTULOWY
-% =========================================================================
+% SLAJD 1
 \begin{frame}[plain]
     \titlepage
 \end{frame}
 
-% =========================================================================
-% SLAJD 2: WSTEP I CEL PROJEKTU
-% =========================================================================
-\begin{frame}{Wstęp i cel projektu}
-    \begin{columns}[T]
-        \begin{column}{0.52\textwidth}
-            \textbf{Rozważane zagadnienie:}
-            \begin{itemize}
-                \item Szukanie wszystkich zer zespolonych $z^* \in \mathbb{C}$ wielomianu:
-                \[
-                    w(z) = \sum_{k=0}^{n} a_k z^k = 0, \quad a_k \in \mathbb{C}.
-                \]
-                \item Implementacja w MATLAB-ie \textbf{bez obliczeń symbolicznych}, z pełną wektoryzacją.
-            \end{itemize}
-            \vspace{0.3cm}
-            \textbf{Kluczowe cele badawcze:}
-            \begin{itemize}
-                \item Weryfikacja 4.\ rzędu zbieżności metody Jarratta względem metody Newtona i funkcji \texttt{roots()}.
-                \item Porównanie arytmetyki \texttt{complex64} (\texttt{single}) i \texttt{complex128} (\texttt{double}).
-            \end{itemize}
-        \end{column}
-        \begin{column}{0.45\textwidth}
-            \begin{block}{Badane zjawiska numeryczne}
-                \begin{enumerate}
-                    \item Błędy zaokrągleń ewaluacji: uogólniony schemat Hornera vs schemat naiwny.
-                    \item Degradacja rzędu zbieżności dla pierwiastków wielokrotnych ($m = 1 \dots 4$).
-                    \item Skrajnie złe uwarunkowanie (wielomiany Wilkinsona $W_{10}, W_{15}, W_{20}$).
-                    \item Globalna dynamika i szybkość zbieżności --- \textbf{fraktale Newtona--Jarratta}.
-                \end{enumerate}
-            \end{block}
-        \end{column}
-    \end{columns}
+% SLAJD 2
+\begin{frame}{Cel projektu i zakres badań}
+    \begin{itemize}
+        \item \textbf{Cel:} Wyznaczanie zer wielomianu $w(z) = \sum_{k=0}^{n} a_k z^k = 0$ w $\mathbb{C}$ metodą Jarratta (bez obliczeń symbolicznych).
+        \item \textbf{Porównanie:} Wyniki zestawiono z wartościami analitycznymi oraz funkcją \texttt{roots()} w 4 metrykach (błąd bezwzględny, względny, rezydualny, EOC).
+        \item \textbf{Badane zjawiska:}
+        \begin{enumerate}
+            \item Precyzja \texttt{complex64} (\texttt{single}) vs \texttt{complex128} (\texttt{double}).
+            \item Błędy zaokrągleń uogólnionego schematu Hornera vs ewaluacji naiwnej.
+            \item Degradacja rzędu zbieżności dla pierwiastków wielokrotnych.
+            \item Wielomiany źle uwarunkowane (Wilkinson $W_{15}$, $W_{20}$).
+            \item Fraktale Newtona--Jarratta (obszary i szybkość zbieżności).
+        \end{enumerate}
+    \end{itemize}
 \end{frame}
 
-% =========================================================================
-% SLAJD 3: METODA JARRATTA, HORNER I ARCHITEKTURA
-% =========================================================================
-\begin{frame}{Metoda Jarratta, schemat Hornera i architektura kodu}
+% SLAJD 3
+\begin{frame}{Metoda Jarratta, schemat Hornera i struktura kodu}
     \begin{columns}[T]
         \begin{column}{0.56\textwidth}
-            \begin{block}{Dwukrokowa metoda Jarratta (1966)}
+            \begin{block}{Metoda Jarratta (4.\ rzędu)}
                 \vspace{-0.2cm}
                 \begin{align*}
                     y_k &= z_k - \frac{2}{3}\frac{w(z_k)}{w'(z_k)}, \\
@@ -83,203 +56,121 @@
                 \end{align*}
             \end{block}
             \begin{itemize}
-                \item \textbf{Optymalność (Kung--Traub):} rząd $p = 4$ przy tylko 3 ewaluacjach ($w(z_k), w'(z_k), w'(y_k)$).
-                \item \textbf{Efektywność:} $E = 4^{1/3} \approx 1{,}587 > 2^{1/2} \approx 1{,}414$ (Newton).
-                \item \textbf{Uogólniony schemat Hornera:} jednoczesne $w(z), w'(z)$ w $\mathcal{O}(n)$ + bieżące ograniczenie błędu Adamsa--Highama.
+                \item 3 ewaluacje na krok: $w(z_k), w'(z_k), w'(y_k)$.
+                \item Wskaźnik efektywności: $4^{1/3} \approx 1{,}587$ (Newton: $1{,}414$).
+                \item Jednoczesne $w(z)$ i $w'(z)$ uogólnionym schematem Hornera w $\mathcal{O}(n)$.
             \end{itemize}
         \end{column}
         \begin{column}{0.41\textwidth}
-            \begin{exampleblock}{Struktura programu (6 plików \texttt{.m})}
+            \begin{exampleblock}{Program w MATLAB-ie (5 plików)}
                 \begin{itemize}
-                    \item \texttt{horner\_eval.m} --- Horner + błąd Adamsa
+                    \item \texttt{horner\_eval.m} --- schemat Hornera
                     \item \texttt{jarratt\_method.m} --- rdzeń zwektoryzowany
-                    \item \texttt{jarratt\_all\_roots.m} --- start wielopunktowy, deflacja + polerowanie
-                    \item \texttt{compute\_error\_metrics.m} --- 6 metryk błędów
-                    \item \texttt{jarratt\_fractal.m} --- wizualizacja w $\mathbb{C}$
-                    \item \texttt{test\_jarratt.m} --- 7 wielomianów, 9 wykresów
+                    \item \texttt{jarratt\_all\_roots.m} --- deflacja + polerowanie
+                    \item \texttt{jarratt\_fractal.m} --- fraktale w $\mathbb{C}$
+                    \item \texttt{test\_jarratt.m} --- 6 przypadków testowych
                 \end{itemize}
             \end{exampleblock}
         \end{column}
     \end{columns}
 \end{frame}
 
-% =========================================================================
-% SLAJD 4: RZAD ZBIEZNOSCI I POROWNANIE 7 PRZYPADKOW
-% =========================================================================
-\begin{frame}{Rząd zbieżności (EOC) i zestawienie 7 przypadków testowych}
+% SLAJD 4
+\begin{frame}{Porównanie 6 przypadków: \texttt{double} vs \texttt{single} vs \texttt{roots()}}
     \begin{center}
-        \includegraphics[width=0.78\textwidth]{fig1_zbieznosc_rzedy.png}
+        \includegraphics[width=0.78\textwidth]{fig2_single_vs_double.png}
     \end{center}
     \vspace{-0.2cm}
     \scriptsize
     \centering
     \begin{tabular}{@{}lcccc@{}}
         \toprule
-        \textbf{Przypadek testowy} & \textbf{Jarratt \texttt{double} ($e_{\mathrm{abs}}$)} & \textbf{Jarratt \texttt{single} ($e_{\mathrm{abs}}$)} & \textbf{\texttt{roots()} ($e_{\mathrm{abs}}$)} & \textbf{Śr.\ iter.\ (\texttt{double})} \\
+        \textbf{Przypadek} & \textbf{Jarratt \texttt{double}} & \textbf{Jarratt \texttt{single}} & \textbf{MATLAB \texttt{roots()}} & \textbf{Śr.\ iter.\ (\texttt{dbl})} \\
         \midrule
-        P1: $z^3 - 1$          & $0{,}00$               & $1{,}55\cdot 10^{-8}$ & $4{,}58\cdot 10^{-16}$ & $4{,}7$ \\
-        P2: zespolone $a_k$    & $1{,}11\cdot 10^{-16}$ & $0{,}00$              & $1{,}99\cdot 10^{-15}$ & $4{,}5$ \\
-        P3: $(z-1)^3(z+2)$     & $3{,}67\cdot 10^{-6}$  & $3{,}36\cdot 10^{-3}$ & $7{,}96\cdot 10^{-6}$  & $13{,}3$ \\
-        P4: klaster ($10^{-3}$)& $1{,}43\cdot 10^{-10}$ & $5{,}27\cdot 10^{-3}$ & $7{,}60\cdot 10^{-10}$ & $7{,}3$ \\
-        P5: Wilkinson $W_{15}$ & $1{,}46\cdot 10^{-6}$  & $3{,}75\cdot 10^{0}$  & $4{,}87\cdot 10^{-6}$  & $14{,}3$ \\
-        P6: $(z-2)^6$          & $6{,}06\cdot 10^{-3}$  & $1{,}75\cdot 10^{-1}$ & $7{,}51\cdot 10^{-3}$  & $39{,}8$ \\
-        P7: $z^3 - 2z + 2$     & $0{,}00$               & $3{,}43\cdot 10^{-8}$ & $5{,}98\cdot 10^{-16}$ & $3{,}7$ \\
+        P1: $z^3 - 1$          & $1{,}11\cdot 10^{-16}$ & $1{,}55\cdot 10^{-8}$ & $4{,}58\cdot 10^{-16}$ & $4{,}7$ \\
+        P2: zespolone $a_k$    & $0{,}00$               & $0{,}00$              & $3{,}70\cdot 10^{-15}$ & $4{,}3$ \\
+        P3: $(z-1)^3(z+2)$     & $4{,}68\cdot 10^{-6}$  & $3{,}05\cdot 10^{-3}$ & $7{,}96\cdot 10^{-6}$  & $10{,}8$ \\
+        P4: klaster ($10^{-3}$)& $2{,}13\cdot 10^{-10}$ & $5{,}72\cdot 10^{-3}$ & $7{,}60\cdot 10^{-10}$ & $7{,}8$ \\
+        P5: Wilkinson $W_{15}$ & $7{,}49\cdot 10^{-7}$  & $3{,}84\cdot 10^{0}$  & $4{,}87\cdot 10^{-6}$  & $13{,}4$ \\
+        P6: $(z-2)^6$          & $5{,}35\cdot 10^{-3}$  & $1{,}66\cdot 10^{-1}$ & $7{,}51\cdot 10^{-3}$  & $45{,}5$ \\
         \bottomrule
     \end{tabular}
 \end{frame}
 
-% =========================================================================
-% SLAJD 5: PRECYZJA COMPLEX64 VS COMPLEX128 ORAZ HORNER VS NAIWNY
-% =========================================================================
-\begin{frame}{Precyzja \texttt{complex64} vs \texttt{complex128} oraz błędy schematu Hornera}
+% SLAJD 5
+\begin{frame}{Rząd zbieżności i degradacja dla pierwiastków wielokrotnych}
     \begin{center}
-        \includegraphics[width=0.90\textwidth]{fig3_horner_vs_naiwny.png}
+        \includegraphics[width=0.92\textwidth]{fig1_zbieznosc_i_wielokrotne.png}
     \end{center}
-    \vspace{-0.15cm}
-    \begin{columns}[T]
-        \begin{column}{0.49\textwidth}
-            \textbf{Horner vs ewaluacja naiwna na $(z-2)^6$:}
-            \begin{itemize}
-                \item Ponad \textbf{2$\times$ mniejszy błąd} dla $w(z)$ i $w'(z)$ w obu precyzjach ($2{,}02\cdot 10^{-13}$ vs $4{,}04\cdot 10^{-13}$ w \texttt{double}).
-                \item Ograniczenie Adamsa--Highama ściśle majoruje błąd zaokrągleń.
-            \end{itemize}
-        \end{column}
-        \begin{column}{0.49\textwidth}
-            \textbf{Wpływ precyzji arytmetyki:}
-            \begin{itemize}
-                \item W \texttt{single} szum ewaluacji ($\sim 10^{-4}$) całkowicie przykrywa $(z-2)^6 \le 2{,}6\cdot 10^{-7}$.
-                \item Błąd wsteczny $\delta_b \sim \varepsilon_{\mathrm{mach}}$ w obu typach, ale błąd wyniku rośnie jak $\kappa \cdot \delta_b$.
-            \end{itemize}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLAJD 6: DEGRADACJA RZEDU ZBIEZNOSCI (PIERWIASTKI WIELOKROTNE)
-% =========================================================================
-\begin{frame}{Degradacja rzędu zbieżności dla pierwiastków wielokrotnych}
-    \begin{center}
-        \includegraphics[width=0.88\textwidth]{fig4_wielokrotne_degradacja.png}
-    \end{center}
-    \vspace{-0.2cm}
-    \begin{columns}[T]
-        \begin{column}{0.52\textwidth}
-            \scriptsize
-            \centering
-            \begin{tabular}{@{}cccccc@{}}
-                \toprule
-                $m$ & EOC & $\rho_{\mathrm{emp}}$ & $\rho_{\mathrm{teor}}$ & Błąd (\texttt{dbl}) & Błąd (\texttt{sgl}) \\
-                \midrule
-                $1$ & $3{,}90$ & $0{,}000$ & $0{,}000$ & $0{,}00$               & $0{,}00$ \\
-                $2$ & $1{,}00$ & $0{,}251$ & $0{,}250$ & $4{,}84\cdot 10^{-9}$  & $7{,}30\cdot 10^{-5}$ \\
-                $3$ & $1{,}00$ & $0{,}425$ & $0{,}424$ & $4{,}49\cdot 10^{-6}$  & $3{,}14\cdot 10^{-3}$ \\
-                $4$ & $1{,}00$ & $0{,}536$ & $0{,}535$ & $8{,}78\cdot 10^{-5}$  & $6{,}01\cdot 10^{-3}$ \\
-                \bottomrule
-            \end{tabular}
-        \end{column}
-        \begin{column}{0.46\textwidth}
-            \small
-            \begin{itemize}
-                \item Spadek rzędu z $p=4$ do \textbf{zbieżności liniowej ($p=1$)}.
-                \item Pełna zgodność $\rho_{\mathrm{emp}}$ z teorią (wciąż szybciej niż Newton: $0{,}25$ vs $0{,}50$ dla $m=2$).
-                \item \textbf{Plateau dokładności:} $|z-z^*| \gtrsim \varepsilon_{\mathrm{mach}}^{1/m}$.
-            \end{itemize}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLAJD 7: WIELOMIAN WILKINSONA (ZLE UWARUNKOWANIE)
-% =========================================================================
-\begin{frame}{Wielomiany źle uwarunkowane --- wielomian Wilkinsona}
-    \begin{center}
-        \includegraphics[width=0.95\textwidth]{fig5_wilkinson_uwarunkowanie.png}
-    \end{center}
-    \vspace{-0.15cm}
     \begin{itemize}
-        \item Wykładniczy wzrost uwarunkowania: $\max \kappa(W_{10}) = 2{,}3\cdot 10^6$, $\max \kappa(W_{15}) = 1{,}1\cdot 10^{10}$, $\max \kappa(W_{20}) = 5{,}4\cdot 10^{13}$.
-        \item W \texttt{single} załamanie już od $W_{10}$ ($e_{\mathrm{abs}} = 0{,}19$); dla $W_{15}$ błąd sięga $3{,}87$.
-        \item \textbf{Eksperyment Wilkinsona ($W_{20}$, $\delta a_{19} = -2^{-23}$):} 10 pierwiastków rzeczywistych ucieka w $\mathbb{C}$ ($|\mathrm{Im}(z)| \le 2{,}81$) --- Jarratt i \texttt{roots()} są w pełni zgodne (błąd wsteczny $\delta_b \approx 4{,}5\cdot 10^{-17}$).
+        \item \textbf{Pierwiastek prosty ($z^3-1$):} Jarratt $\mathrm{EOC} = 4{,}05$ (5 iter.) vs Newton $\mathrm{EOC} = 2{,}00$ (8 iter.).
+        \item \textbf{Pierwiastki wielokrotne ($m=2, 3$):} spadek rzędu z $p=4$ do \textbf{zbieżności liniowej ($p=1$)}.
+        \item \textbf{Bariera dokładności:} błąd zatrzymuje się na poziomie $\varepsilon_{\mathrm{mach}}^{1/m}$ (dla $m=3$: $4{,}5\cdot 10^{-6}$ w \texttt{double}, $3{,}1\cdot 10^{-3}$ w \texttt{single}).
     \end{itemize}
 \end{frame}
 
-% =========================================================================
-% SLAJD 8: FRAKTALE NEWTONA-JARRATTA (JARRATT VS NEWTON ORAZ SINGLE VS DOUBLE)
-% =========================================================================
-\begin{frame}{Fraktale Newtona--Jarratta: szybkość i wpływ precyzji}
-    \begin{columns}[T]
-        \begin{column}{0.48\textwidth}
-            \centering
-            \includegraphics[width=0.96\textwidth]{fig6_fraktal_z3_jarratt_vs_newton.png}
-            \vspace{-0.2cm}
-            \scriptsize
-            $z^3-1$: Jarratt śr.\ \textbf{4,72 iter.} vs Newton \textbf{8,59 iter.}
-        \end{column}
-        \begin{column}{0.50\textwidth}
-            \centering
-            \includegraphics[width=0.99\textwidth]{fig7_fraktal_z4_single_vs_double.png}
-            \vspace{0.15cm}
-            \small
-            \begin{itemize}
-                \item Węższe granice fraktalne i niemal $2\times$ mniej iteracji niż w metodzie Newtona.
-                \item \textbf{Klaster P4 (zoom):} w \texttt{complex64} błędy reprezentacji zniekształcają topologię basenów i podwajają koszt ($11{,}7$ vs $6{,}3$ iteracji).
-            \end{itemize}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLAJD 9: PRZYPADKI TRUDNE, PARAMETR TOL I WEKTORYZACJA
-% =========================================================================
-\begin{frame}{Przypadki trudne, dobór tolerancji i wydajność wektoryzacji}
+% SLAJD 6
+\begin{frame}{Błędy zaokrągleń: schemat Hornera vs ewaluacja naiwna}
     \begin{center}
-        \includegraphics[width=0.92\textwidth]{fig8_fraktal_cykl_i_wielokrotny.png}
+        \includegraphics[width=0.92\textwidth]{fig3_horner_vs_naiwny.png}
     \end{center}
-    \vspace{-0.2cm}
-    \begin{columns}[T]
-        \begin{column}{0.54\textwidth}
-            \small
-            \begin{itemize}
-                \item \textbf{$z^3-2z+2$:} Newton wpada w cykl $0 \leftrightarrow 1$ ($99{,}25\%$ zbieżności), Jarratt osiąga \textbf{100\% zbieżności} (śr.\ $4{,}78$ iter.).
-                \item \textbf{$(z-1)^3(z+2)$:} szum zaokrągleń w basenie pierwiastka $m=3$ dla zbyt ostrego $\mathrm{tol}=10^{-10}$.
-                \item \textbf{Wektoryzacja:} przyspieszenie \textbf{5--8$\times$} na siatkach do $90\,000$ punktów (rys.\ obok).
-            \end{itemize}
-        \end{column}
-        \begin{column}{0.44\textwidth}
-            \centering
-            \includegraphics[width=0.98\textwidth]{fig9_parametry_i_wektoryzacja.png}
-        \end{column}
-    \end{columns}
+    \begin{itemize}
+        \item Test na $w_6(z) = (z-2)^6$ w otoczeniu $z=2$ (silna redukcja cyfr znaczących).
+        \item \textbf{Schemat Hornera} daje ponad \textbf{2$\times$ mniejszy błąd} niż ewaluacja naiwna w obu precyzjach:
+              \texttt{double}: $2{,}09\cdot 10^{-13}$ vs $4{,}10\cdot 10^{-13}$; \texttt{single}: $1{,}07\cdot 10^{-4}$ vs $2{,}44\cdot 10^{-4}$.
+        \item W precyzji \texttt{single} szum numeryczny całkowicie przykrywa prawdziwą wartość $(z-2)^6$.
+    \end{itemize}
 \end{frame}
 
-% =========================================================================
-% SLAJD 10: PODSUMOWANIE, OGRANICZENIA I BIBLIOGRAFIA
-% =========================================================================
-\begin{frame}{Podsumowanie, ograniczenia metody i bibliografia}
+% SLAJD 7
+\begin{frame}{Wielomiany źle uwarunkowane --- wielomian Wilkinsona}
+    \begin{center}
+        \includegraphics[width=0.94\textwidth]{fig4_wilkinson.png}
+    \end{center}
+    \begin{itemize}
+        \item Dla $W_{15}$ w \texttt{double} Jarratt osiąga błąd $7{,}49\cdot 10^{-7}$ (vs \texttt{roots()}: $4{,}87\cdot 10^{-6}$); w \texttt{single} następuje załamanie ($3{,}84$).
+        \item \textbf{Perturbacja $\delta a_{19} = -2^{-23}$ w $W_{20}$:} 10 rzeczywistych zer ucieka w $\mathbb{C}$ aż do $|\mathrm{Im}(z)| = 2{,}81$ --- źródłem błędu jest uwarunkowanie zadania, nie sama metoda.
+    \end{itemize}
+\end{frame}
+
+% SLAJD 8
+\begin{frame}{Fraktale Newtona--Jarratta: szybkość i wpływ precyzji}
+    \begin{center}
+        \includegraphics[width=0.92\textwidth]{fig5_fraktal_z3_porownanie.png}
+        \vspace{0.1cm}
+        \includegraphics[width=0.88\textwidth]{fig6_fraktale_p2_i_klaster.png}
+    \end{center}
+    \vspace{-0.15cm}
+    \small
+    \begin{itemize}
+        \item Na $z^3 - 1$: Jarratt śr.\ \textbf{4,72 iter.} vs Newton \textbf{8,59 iter.}; węższe granice fraktalne.
+        \item Na klastrze P4: w \texttt{single} błędy współczynników deformują baseny i podwajają liczbę iteracji ($11{,}6$ vs $6{,}2$).
+    \end{itemize}
+\end{frame}
+
+% SLAJD 9
+\begin{frame}{Podsumowanie, ograniczenia i bibliografia}
     \begin{columns}[T]
-        \begin{column}{0.53\textwidth}
-            \begin{block}{Główne wnioski}
+        \begin{column}{0.56\textwidth}
+            \begin{block}{Wnioski}
                 \begin{itemize}
-                    \item Metoda Jarratta ($p=4$) wyraźnie przewyższa metodę Newtona szybkością, efektywnością i globalną zbieżnością.
-                    \item W \texttt{complex128} z deflacją i polerowaniem dorównuje lub przewyższa MATLAB \texttt{roots()}.
-                    \item Schemat Hornera redukuje błędy ewaluacji ponad $2\times$ i umożliwia kontrolę błędu Adamsa.
+                    \item Metoda Jarratta ($p=4$) jest wyraźnie szybsza od metody Newtona i w \texttt{double} dorównuje \texttt{roots()}.
+                    \item Uogólniony schemat Hornera ogranicza błędy zaokrągleń $2\times$, a wektoryzacja znacznie przyspiesza generowanie fraktali.
                 \end{itemize}
             \end{block}
-            \begin{alertblock}{Kiedy NIE stosować czystej metody?}
+            \begin{alertblock}{Ograniczenia metody}
                 \begin{itemize}
-                    \item \textbf{Pierwiastki wielokrotne:} spadek do $p=1$ i limit $\varepsilon^{1/m}$ $\Rightarrow$ przejść na $w/w'=0$.
-                    \item \textbf{Skrajne uwarunkowanie ($W_{20}$):} ograniczenie bazy potęgowej i precyzji \texttt{single}/\texttt{double}.
+                    \item \textbf{Pierwiastki wielokrotne:} degradacja do $p=1$ i limit $\varepsilon^{1/m}$ $\Rightarrow$ warto stosować $w/w'=0$.
+                    \item \textbf{Złe uwarunkowanie i \texttt{single}:} utrata dokładności dla klastrów i wielomianów wysokiego stopnia ($W_{15}, W_{20}$).
                 \end{itemize}
             \end{alertblock}
         \end{column}
-        \begin{column}{0.44\textwidth}
+        \begin{column}{0.41\textwidth}
             \textbf{Bibliografia:}
             \scriptsize
             \begin{enumerate}
                 \item P.\ Jarratt, \emph{Some fourth order multipoint iterative methods for solving equations}, Math.\ Comp., 20(95):434--437, 1966.
-                \item H.\ T.\ Kung, J.\ F.\ Traub, \emph{Optimal order of one-point and multipoint iteration}, J.\ ACM, 21(4):643--651, 1974.
                 \item J.\ H.\ Wilkinson, \emph{Rounding Errors in Algebraic Processes}, HMSO, London, 1963.
-                \item D.\ A.\ Adams, \emph{A stopping criterion for polynomial root finding}, Comm.\ ACM, 10(10):655--658, 1967.
                 \item N.\ J.\ Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2nd ed., SIAM, 2002.
                 \item Z.\ Fortuna, B.\ Macukow, J.\ Wąsowski, \emph{Metody numeryczne}, WNT, 2006.
             \end{enumerate}

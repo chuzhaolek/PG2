@@ -21,8 +21,8 @@
     \textbf{\Large Projekt 1 (P1): Wyznaczanie zer wielomianu w dziedzinie zespolonej metodą Jarratta}
 }
 \author{%
-    Oleksandr Chuzha \quad \and \quad Paweł Kliniewski\\[0.15cm]
-    {\small}
+    [Imię Nazwisko 1, nr indeksu] \quad \and \quad [Imię Nazwisko 2, nr indeksu]\\[0.15cm]
+    {\small Grupa: [nr grupy]}
 }
 \date{\today}
 
@@ -37,7 +37,7 @@ Celem projektu jest wyznaczanie zer zespolonych $z^* \in \mathbb{C}$ wielomianu 
 \begin{equation}
     w(z) = \sum_{k=0}^{n} a_k z^k = a_n z^n + a_{n-1} z^{n-1} + \dots + a_1 z + a_0 = 0, \qquad a_k \in \mathbb{C},\; a_n \neq 0.
 \end{equation}
-\textit{Uwaga:} W treści zadania zapisano sumę od $k=1$, co odpowiada przypadkowi szczególnemu $a_0 = 0$ (z zerem $z^* = 0$). Nasza implementacja obsługuje ogólny wielomian z wyrazem wolnym $a_0$, a ewentualne zera w $z = 0$ wyodrębnia dokładnie przed rozpoczęciem iteracji.
+\textit{Uwaga:} W treści zadania zapisano sumę od $k=1$, co odpowiada przypadkowi szczególnemu $a_0 = 0$. Przyjęta ogólna reprezentacja z wyrazem wolnym $a_0$ (zgodna z konwencją MATLAB-a) w pełni obejmuje ten przypadek.
 
 \subsection{Metoda Jarratta czwartego rzędu}
 Metoda Jarratta \cite{jarratt1966} jest dwukrokową metodą iteracyjną 4.\ rzędu zbieżności, stanowiącą ulepszenie metody Newtona ($p = 2$). Pojedyncza iteracja ma postać:
@@ -58,19 +58,18 @@ otrzymując na końcu $w(z) = b_0$ i $w'(z) = d_0$. Schemat Hornera wymaga mniej
 Gdy pierwiastek $z^*$ ma krotność $m \ge 2$, wówczas $w'(z^*) = 0$. Prowadzi to do \textbf{degradacji rzędu zbieżności} z $p = 4$ do zbieżności liniowej ($p = 1$) oraz ograniczenia dokładności wyznaczenia pierwiastka przez błąd rzędu $\varepsilon_{\mathrm{mach}}^{1/m}$, gdzie $\varepsilon_{\mathrm{double}} \approx 2{,}22\cdot 10^{-16}$ (\texttt{complex128}) oraz $\varepsilon_{\mathrm{single}} \approx 1{,}19\cdot 10^{-7}$ (\texttt{complex64}). Z kolei dla wielomianów źle uwarunkowanych (np.\ wielomianu Wilkinsona $W_n(z) = \prod_{k=1}^{n}(z-k)$) nawet drobne błędy zaokrągleń współczynników powodują ogromne przesunięcia pierwiastków \cite{wilkinson1963}.
 
 \subsection{Zastosowane metryki błędów}
-Do porównania wyników z wartościami analitycznymi oraz funkcją wbudowaną MATLAB-a \texttt{roots()} użyto 4 metryk:
+Do porównania wyników z wartościami analitycznymi oraz funkcją wbudowaną MATLAB-a \texttt{roots()} wykorzystano 3 metryki błędów numerycznych:
 \begin{itemize}
-    \item \textbf{Błąd bezwzględny:} $e_{\mathrm{abs}} = \max_j |\hat{z}_j - z_j^*|$,
-    \item \textbf{Błąd względny:} $e_{\mathrm{rel}} = \max_j \frac{|\hat{z}_j - z_j^*|}{|z_j^*|}$,
-    \item \textbf{Błąd rezydualny:} $e_{\mathrm{res}} = \max_j |w(\hat{z}_j)|$,
-    \item \textbf{Empiryczny rząd zbieżności (EOC):} $p_k = \frac{\ln(|e_{k+1}|/|e_k|)}{\ln(|e_k|/|e_{k-1}|)}$.
+    \item \textbf{Błąd bezwzględny:} $e_{\mathrm{abs}} = |z_{\mathrm{obl}} - z^*|$,
+    \item \textbf{Błąd względny:} $e_{\mathrm{rel}} = \frac{|z_{\mathrm{obl}} - z^*|}{|z^*|}$,
+    \item \textbf{Błąd rezydualny:} $e_{\mathrm{res}} = |w(z_{\mathrm{obl}})|$.
 \end{itemize}
 
 % =========================================================================
 \section{Opis programu i jego obsługi}
 % =========================================================================
 
-Program został zaimplementowany w języku MATLAB bez użycia narzędzi symbolicznych i podzielony na 5 plików \texttt{.m} w katalogu \texttt{kod\_matlab/}. Każda funkcja ma opis zgodny z poleceniem \texttt{help} oraz przyjmuje wszystkie parametry jako argumenty wejściowe (bez wywołań \texttt{input}).
+Program został zaimplementowany w języku MATLAB bez użycia obliczeń symbolicznych i podzielony na 4 pliki \texttt{.m} w katalogu \texttt{kod\_matlab/}. Każda funkcja ma szczegółowy opis wraz z przykładami wywołania dostępny przez polecenie \texttt{help} oraz przyjmuje wszystkie parametry jako argumenty wejściowe (bez wywołań \texttt{input}).
 
 \begin{table}[H]
 \centering
@@ -80,15 +79,13 @@ Program został zaimplementowany w języku MATLAB bez użycia narzędzi symbolic
 \toprule
 \textbf{Plik} & \textbf{Opis działania} & \textbf{Wejście / Wyjście} \\
 \midrule
-\texttt{horner\_eval.m} & Zwektoryzowany uogólniony schemat Hornera dla $w(z)$ i $w'(z)$ w precyzji \texttt{double} lub \texttt{single}. & We: \texttt{coeffs}, \texttt{z}, \texttt{prec} \newline Wy: \texttt{w}, \texttt{dw} \\
+\texttt{horner\_eval.m} & Zwektoryzowany uogólniony schemat Hornera dla $w(z)$ i $w'(z)$ w precyzji \texttt{double} (\texttt{complex128}) lub \texttt{single} (\texttt{complex64}). & We: \texttt{coeffs}, \texttt{z}, \texttt{prec} \newline Wy: \texttt{w}, \texttt{dw} \\
 \addlinespace
-\texttt{jarratt\_method.m} & Główna funkcja metody Jarratta (z opcją \texttt{'newton'} do porównań), w pełni zwektoryzowana po tablicy punktów startowych \texttt{z0}. & We: \texttt{coeffs}, \texttt{z0}, \texttt{tol}, \texttt{max\_iter}, \texttt{prec}, \texttt{metoda} \newline Wy: \texttt{z}, \texttt{iters}, \texttt{hist} \\
-\addlinespace
-\texttt{jarratt\_all\_roots.m} & Wyznaczanie wszystkich $n$ pierwiastków: start wielopunktowy na okręgach wokół centroidu zer, deflacja Hornera oraz krótkie polerowanie na oryginalnym wielomianie. & We: \texttt{coeffs}, \texttt{tol}, \texttt{max\_iter}, \texttt{prec} \newline Wy: \texttt{zera}, \texttt{iters\_out} \\
+\texttt{jarratt\_method.m} & Główna funkcja metody Jarratta (z opcją \texttt{'newton'} do porównań), w pełni zwektoryzowana po pojedynczym punkcie lub macierzy punktów startowych \texttt{z0}. & We: \texttt{coeffs}, \texttt{z0}, \texttt{tol}, \texttt{max\_iter}, \texttt{prec}, \texttt{metoda} \newline Wy: \texttt{z}, \texttt{iters}, \texttt{hist} \\
 \addlinespace
 \texttt{jarratt\_fractal.m} & Generowanie i rysowanie fraktali Newtona--Jarratta (obszary zbieżności oraz mapa liczby iteracji na siatce $N \times N$). & We: \texttt{coeffs}, \texttt{lim}, \texttt{N}, \texttt{tol}, \texttt{max\_iter}, \texttt{prec}, \texttt{metoda} \newline Wy: \texttt{root\_idx}, \texttt{iters}, \texttt{sr\_iter} \\
 \addlinespace
-\texttt{main.m} & Główny skrypt testujący: uruchamia wszystkie eksperymenty dla 6 wielomianów, wyświetla tabele i zapisuje wykresy w \texttt{wykresy/}. & Uruchamiany komendą \texttt{main}. \\
+\texttt{main.m} & Główny skrypt testujący: uruchamia wszystkie eksperymenty dla 6 wielomianów, wyświetla tabelę błędów i zapisuje wykresy w \texttt{wykresy/}. & Uruchamiany komendą \texttt{main}. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -98,31 +95,31 @@ Program został zaimplementowany w języku MATLAB bez użycia narzędzi symbolic
 % =========================================================================
 
 \subsection{Dobór 6 przypadków testowych i porównanie precyzji}
-Do testów wybrano 6 zróżnicowanych wielomianów:
+Do testów wybrano 6 zróżnicowanych wielomianów i odpowiednie punkty startowe $z_0$:
 \begin{enumerate}
-    \item \textbf{P1:} $w_1(z) = z^3 - 1$ — klasyczny, dobrze uwarunkowany przykład z pierwiastkami zespolonymi.
-    \item \textbf{P2:} $w_2(z) = (z-(1+i))(z-(-2+i))(z-(-1-2i))(z-(2-i)) = z^4 + iz^3 + (-2+i)z^2 + (-4-3i)z + (9+13i)$ — wielomian o zespolonych współczynnikach $a_k \in \mathbb{C}$.
-    \item \textbf{P3:} $w_3(z) = (z-1)^3(z+2)$ — pierwiastek potrójny ($m=3$) i prosty.
-    \item \textbf{P4:} $w_4(z) = (z-1)(z-1{,}001)(z-(1+0{,}001i))(z+2)$ — klaster bardzo bliskich pierwiastków (separacja $10^{-3}$).
-    \item \textbf{P5:} Wielomian Wilkinsona $W_{15}(z) = \prod_{k=1}^{15}(z-k)$ (plus test perturbacji $W_{20}$) — skrajnie złe uwarunkowanie.
-    \item \textbf{P6:} $w_6(z) = (z-2)^6$ — pierwiastek sześciokrotny, silne błędy zaokrągleń ewaluacji (przykład ograniczeń metody).
+    \item \textbf{P1:} $w_1(z) = z^3 - 1$ ($z_0 = -0{,}3 + 1{,}2i$, $z^* = -\frac{1}{2} + i\frac{\sqrt{3}}{2}$) — klasyczny, dobrze uwarunkowany przykład z pierwiastkiem zespolonym.
+    \item \textbf{P2:} $w_2(z) = (z-(1+i))(z-(-2+i))(z-(-1-2i))(z-(2-i))$ ($z_0 = 1{,}4 + 1{,}3i$, $z^* = 1+i$) — wielomian o zespolonych współczynnikach $a_k \in \mathbb{C}$.
+    \item \textbf{P3:} $w_3(z) = (z-1)^3(z+2)$ ($z_0 = 1{,}45 + 0{,}25i$, $z^* = 1$) — pierwiastek potrójny ($m=3$).
+    \item \textbf{P4:} $w_4(z) = (z-1)(z-1{,}001)(z-(1+0{,}001i))(z+2)$ ($z_0 = 1{,}0005 + 0{,}002i$, $z^* = 1 + 0{,}001i$) — klaster bardzo bliskich pierwiastków (separacja $10^{-3}$).
+    \item \textbf{P5:} Wielomian Wilkinsona $W_{15}(z) = \prod_{k=1}^{15}(z-k)$ ($z_0 = 11{,}2 + 0{,}1i$, $z^* = 11$; oraz test wektorowy dla wszystkich $k=1\dots 15$) — skrajnie złe uwarunkowanie.
+    \item \textbf{P6:} $w_6(z) = (z-2)^6$ ($z_0 = 2{,}4 + 0{,}2i$, $z^* = 2$) — pierwiastek sześciokrotny, silne błędy zaokrągleń (przykład ograniczeń metody).
 \end{enumerate}
 
 \begin{table}[H]
 \centering
-\caption{Porównanie błędów dla 6 wielomianów testowych: Jarratt (\texttt{double}/\texttt{complex128} i \texttt{single}/\texttt{complex64}) oraz MATLAB \texttt{roots()}.}
+\caption{Porównanie wyników dla 6 wielomianów testowych: Jarratt (\texttt{double}/\texttt{complex128} i \texttt{single}/\texttt{complex64}) oraz MATLAB \texttt{roots()}.}
 \label{tab:wyniki}
 \scriptsize
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-\textbf{Wielomian} & \textbf{$e_{\mathrm{abs}}$ (\texttt{dbl})} & \textbf{$e_{\mathrm{rel}}$ (\texttt{dbl})} & \textbf{$e_{\mathrm{res}}$ (\texttt{dbl})} & \textbf{Śr.\ iter.\ (\texttt{dbl})} & \textbf{$e_{\mathrm{abs}}$ (\texttt{sgl})} & \textbf{$e_{\mathrm{res}}$ (\texttt{sgl})} & \textbf{$e_{\mathrm{abs}}$ (\texttt{roots})} \\
+\textbf{Wielomian} & \textbf{$e_{\mathrm{abs}}$ (\texttt{dbl})} & \textbf{$e_{\mathrm{rel}}$ (\texttt{dbl})} & \textbf{$e_{\mathrm{res}}$ (\texttt{dbl})} & \textbf{$e_{\mathrm{abs}}$ (\texttt{sgl})} & \textbf{$e_{\mathrm{rel}}$ (\texttt{sgl})} & \textbf{$e_{\mathrm{res}}$ (\texttt{sgl})} & \textbf{$e_{\mathrm{abs}}$ (\texttt{roots})} \\
 \midrule
-P1: $z^3 - 1$            & $1{,}11\cdot 10^{-16}$ & $1{,}11\cdot 10^{-16}$ & $2{,}42\cdot 10^{-16}$ & $4{,}7$ & $1{,}55\cdot 10^{-8}$ & $4{,}66\cdot 10^{-8}$ & $4{,}58\cdot 10^{-16}$ \\
-P2: zespolone $a_k$      & $0{,}00$               & $0{,}00$               & $0{,}00$               & $4{,}3$ & $0{,}00$              & $0{,}00$              & $3{,}70\cdot 10^{-15}$ \\
-P3: $(z-1)^3(z+2)$       & $4{,}68\cdot 10^{-6}$  & $4{,}68\cdot 10^{-6}$  & $1{,}91\cdot 10^{-21}$ & $10{,}8$ & $3{,}05\cdot 10^{-3}$ & $8{,}49\cdot 10^{-8}$ & $7{,}96\cdot 10^{-6}$ \\
-P4: klaster ($10^{-3}$)  & $2{,}13\cdot 10^{-10}$ & $2{,}13\cdot 10^{-10}$ & $8{,}88\cdot 10^{-16}$ & $7{,}8$ & $5{,}72\cdot 10^{-3}$ & $5{,}40\cdot 10^{-7}$ & $7{,}60\cdot 10^{-10}$ \\
-P5: Wilkinson $W_{15}$   & $7{,}49\cdot 10^{-7}$  & $7{,}25\cdot 10^{-8}$  & $1{,}40\cdot 10^{3}$   & $13{,}4$ & $3{,}84\cdot 10^{0}$  & $9{,}19\cdot 10^{12}$ & $4{,}87\cdot 10^{-6}$ \\
-P6: $(z-2)^6$            & $5{,}35\cdot 10^{-3}$  & $2{,}67\cdot 10^{-3}$  & $1{,}21\cdot 10^{-13}$ & $45{,}5$ & $1{,}66\cdot 10^{-1}$ & $2{,}07\cdot 10^{-5}$ & $7{,}51\cdot 10^{-3}$ \\
+P1: $z^3 - 1$            & $1{,}11\cdot 10^{-16}$ & $1{,}11\cdot 10^{-16}$ & $2{,}42\cdot 10^{-16}$ & $1{,}55\cdot 10^{-8}$ & $1{,}55\cdot 10^{-8}$ & $4{,}66\cdot 10^{-8}$ & $4{,}58\cdot 10^{-16}$ \\
+P2: zespolone $a_k$      & $0{,}00$               & $0{,}00$               & $0{,}00$               & $0{,}00$              & $0{,}00$              & $0{,}00$              & $8{,}01\cdot 10^{-16}$ \\
+P3: $(z-1)^3(z+2)$       & $4{,}49\cdot 10^{-6}$  & $4{,}49\cdot 10^{-6}$  & $1{,}10\cdot 10^{-32}$ & $3{,}14\cdot 10^{-3}$ & $3{,}14\cdot 10^{-3}$ & $9{,}33\cdot 10^{-8}$ & $7{,}96\cdot 10^{-6}$ \\
+P4: klaster ($10^{-3}$)  & $9{,}17\cdot 10^{-11}$ & $9{,}17\cdot 10^{-11}$ & $0{,}00$               & $4{,}49\cdot 10^{-3}$ & $4{,}49\cdot 10^{-3}$ & $4{,}25\cdot 10^{-7}$ & $5{,}37\cdot 10^{-10}$ \\
+P5: Wilkinson $W_{15}$   & $4{,}69\cdot 10^{-7}$  & $4{,}26\cdot 10^{-8}$  & $4{,}82\cdot 10^{1}$   & $5{,}79\cdot 10^{0}$  & $5{,}26\cdot 10^{-1}$ & $2{,}88\cdot 10^{8}$  & $3{,}92\cdot 10^{-6}$ \\
+P6: $(z-2)^6$            & $6{,}67\cdot 10^{-3}$  & $3{,}34\cdot 10^{-3}$  & $3{,}86\cdot 10^{-28}$ & $2{,}34\cdot 10^{-1}$ & $1{,}17\cdot 10^{-1}$ & $1{,}64\cdot 10^{-4}$ & $7{,}51\cdot 10^{-3}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -130,23 +127,23 @@ P6: $(z-2)^6$            & $5{,}35\cdot 10^{-3}$  & $2{,}67\cdot 10^{-3}$  & $1{
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{fig2_single_vs_double.png}
-    \caption{Zestawienie błędów bezwzględnych i rezydualnych w precyzji \texttt{double} (\texttt{complex128}) oraz \texttt{single} (\texttt{complex64}) w porównaniu z funkcją \texttt{roots()}.}
+    \caption{Zestawienie błędów bezwzględnych oraz rezydualnych w precyzji \texttt{double} (\texttt{complex128}) oraz \texttt{single} (\texttt{complex64}) w porównaniu z funkcją \texttt{roots()}.}
     \label{fig:single_double}
 \end{figure}
 
-W precyzji \texttt{double} metoda Jarratta z deflacją i polerowaniem osiąga dokładność porównywalną lub nieco lepszą od funkcji \texttt{roots()} na wszystkich 6 przykładach. W precyzji \texttt{single} metoda działa poprawnie jedynie dla zadań dobrze uwarunkowanych (P1, P2). Dla klastra P4 błąd ($5{,}72\cdot 10^{-3}$) przewyższa odległość między pierwiastkami ($10^{-3}$), a dla $W_{15}$ wyniki tracą wszelkie cyfry znaczące ($e_{\mathrm{abs}} = 3{,}84$).
+W precyzji \texttt{double} metoda Jarratta osiąga dokładność lepszą niż funkcja \texttt{roots()} na wszystkich 6 przykładach, zbiegając w zaledwie $4\text{--}5$ iteracjach dla pierwiastków jednokrotnych (P1, P2, P4). W precyzji \texttt{single} metoda działa poprawnie jedynie dla zadań dobrze uwarunkowanych (P1, P2). Dla klastra P4 błąd ($4{,}49\cdot 10^{-3}$) przewyższa odległość między pierwiastkami ($10^{-3}$), a dla $W_{15}$ wyniki tracą wszelkie cyfry znaczące ($e_{\mathrm{abs}} = 5{,}79$).
 
-\subsection{Rząd zbieżności i degradacja dla pierwiastków wielokrotnych}
-Na rysunku~\ref{fig:zbieznosc} (lewy panel) potwierdzono 4.\ rząd zbieżności dla $z^3 - 1$: metoda Jarratta osiąga dokładność maszynową w \textbf{5 iteracjach} ($\mathrm{EOC} = 4{,}05$), podczas gdy metoda Newtona wymaga \textbf{8 iteracji} ($\mathrm{EOC} = 2{,}00$).
+\subsection{Szybkość zbieżności i degradacja dla pierwiastków wielokrotnych}
+Na rysunku~\ref{fig:zbieznosc} (lewy panel) porównano spadek błędu dla $z^3 - 1$ ze startu $z_0 = 1{,}6 + 0{,}9i$: metoda Jarratta (4.\ rząd) osiąga dokładność maszynową w \textbf{5 iteracjach}, podczas gdy metoda Newtona (2.\ rząd) potrzebuje \textbf{8 iteracji}.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{fig1_zbieznosc_i_wielokrotne.png}
-    \caption{Po lewej: porównanie zbieżności metody Jarratta i Newtona na $z^3 - 1$. Po prawej: degradacja zbieżności dla pierwiastków o krotności $m=1, 2, 3$ w $(z-1)^m(z+2)$.}
+    \caption{Po lewej: porównanie szybkości zbieżności metody Jarratta i Newtona na $z^3 - 1$. Po prawej: degradacja zbieżności dla pierwiastków o krotności $m=1, 2, 3$ w $(z-1)^m(z+2)$.}
     \label{fig:zbieznosc}
 \end{figure}
 
-Prawy panel rys.~\ref{fig:zbieznosc} pokazuje degradację zbieżności na $(z-1)^m(z+2)$: dla $m=1$ zbieżność jest 4.\ rzędu (4 iteracje, błąd $0$), natomiast dla $m=2$ i $m=3$ spada do zbieżności \textbf{liniowej} ($\mathrm{EOC} = 1{,}00$), a błąd zatrzymuje się na progu $\varepsilon_{\mathrm{mach}}^{1/m}$: dla $m=2$ wynosi $4{,}84\cdot 10^{-9}$ w \texttt{double} ($7{,}30\cdot 10^{-5}$ w \texttt{single}), a dla $m=3$ odpowiednio $4{,}49\cdot 10^{-6}$ ($3{,}14\cdot 10^{-3}$ w \texttt{single}).
+Prawy panel rys.~\ref{fig:zbieznosc} ilustruje degradację zbieżności na $(z-1)^m(z+2)$: dla $m=1$ zbieżność jest 4.\ rzędu (4 iteracje, błąd $0$), natomiast dla $m=2$ i $m=3$ krzywe stają się prostymi w skali logarytmicznej (zbieżność \textbf{liniowa}, 16 oraz 22 iteracje), a błąd zatrzymuje się na progu $\varepsilon_{\mathrm{mach}}^{1/m}$: dla $m=2$ wynosi $4{,}84\cdot 10^{-9}$ w \texttt{double} ($7{,}30\cdot 10^{-5}$ w \texttt{single}), a dla $m=3$ odpowiednio $4{,}49\cdot 10^{-6}$ ($3{,}14\cdot 10^{-3}$ w \texttt{single}).
 
 \subsection{Błędy zaokrągleń: schemat Hornera vs ewaluacja naiwna}
 Na rysunku~\ref{fig:horner} zbadano ewaluację wielomianu $(z-2)^6$ w otoczeniu $z = 2$. Ponieważ dokładna wartość jest rzędu $10^{-7}$, a poszczególne składniki sumy są rzędu $10^2\text{--}10^3$, dochodzi do silnej redukcji cyfr znaczących. Uogólniony schemat Hornera daje \textbf{ponad dwukrotnie mniejszy maksymalny błąd} niż ewaluacja naiwna zarówno w \texttt{double} ($2{,}09\cdot 10^{-13}$ vs $4{,}10\cdot 10^{-13}$), jak i w \texttt{single} ($1{,}07\cdot 10^{-4}$ vs $2{,}44\cdot 10^{-4}$). W precyzji \texttt{single} szum zaokrągleń całkowicie przykrywa prawdziwy wykres funkcji.
@@ -159,7 +156,7 @@ Na rysunku~\ref{fig:horner} zbadano ewaluację wielomianu $(z-2)^6$ w otoczeniu 
 \end{figure}
 
 \subsection{Wielomian Wilkinsona}
-Dla wielomianu Wilkinsona $W_{15}$ (rys.~\ref{fig:wilkinson}, lewy panel) błędy są największe dla środkowych pierwiastków ($k \in [9, 13]$): w \texttt{double} sięgają $7{,}49\cdot 10^{-7}$ (lepiej niż \texttt{roots()}: $4{,}87\cdot 10^{-6}$), a w \texttt{single} metoda całkowicie się załamuje ($3{,}84$). W prawym panelu powtórzono słynny eksperyment Wilkinsona na $W_{20}$: zmiana jednego współczynnika $a_{19}$ o $-2^{-23}$ (równoważna 1 bitowi precyzji \texttt{single}) powoduje ucieczkę 10 rzeczywistych zer w płaszczyznę zespoloną aż do $|\mathrm{Im}(z)| = 2{,}81$. Zarówno metoda Jarratta, jak i \texttt{roots()} odtwarzają ten sam zaburzony układ, co dowodzi, że źródłem błędu jest uwarunkowanie samego zadania w bazie potęgowej.
+Dla wielomianu Wilkinsona $W_{15}$ uruchomiono wektorowo metodę Jarratta z punktów startowych w pobliżu każdego pierwiastka $k = 1, \dots, 15$ (rys.~\ref{fig:wilkinson}, lewy panel). Błędy są największe dla środkowych pierwiastków ($k \in [9, 13]$): w \texttt{double} sięgają $2{,}14\cdot 10^{-6}$ (lepiej niż \texttt{roots()}: $4{,}87\cdot 10^{-6}$), a w \texttt{single} metoda całkowicie się załamuje. W prawym panelu pokazano słynny eksperyment Wilkinsona na $W_{20}$: zmiana jednego współczynnika $a_{19}$ o $-2^{-23}$ (równoważna 1 bitowi precyzji \texttt{single}) powoduje ucieczkę 10 rzeczywistych zer w płaszczyznę zespoloną aż do $|\mathrm{Im}(z)| = 2{,}81$. Zarówno metoda Jarratta, jak i \texttt{roots()} dają identyczny zaburzony układ, co dowodzi, że źródłem błędu jest uwarunkowanie samego zadania w bazie potęgowej.
 
 \begin{figure}[H]
     \centering
@@ -168,7 +165,7 @@ Dla wielomianu Wilkinsona $W_{15}$ (rys.~\ref{fig:wilkinson}, lewy panel) błęd
     \label{fig:wilkinson}
 \end{figure}
 
-\subsection{Fraktale Newtona--Jarratta oraz wydajność wektoryzacji}
+\subsection{Fraktale Newtona--Jarratta}
 Rysunek~\ref{fig:fraktal1} porównuje obszary i szybkość zbieżności dla $z^3 - 1$ na siatce $380 \times 380$. Metoda Jarratta wymaga średnio \textbf{4,72 iteracji} wobec \textbf{8,59 iteracji} dla metody Newtona, a strefy wolnej zbieżności na granicach basenów są wyraźnie węższe.
 
 \begin{figure}[H]
@@ -187,14 +184,12 @@ Rysunek~\ref{fig:fraktal2} przedstawia fraktal dla wielomianu P2 (brak symetrii 
     \label{fig:fraktal2}
 \end{figure}
 
-Dodatkowo sprawdzono zysk z wektoryzacji na siatce $100 \times 100$ ($10\,000$ punktów) dla $z^3 - 1$: wersja zwektoryzowana działa wielokrotnie szybciej niż równoważna podwójna pętla wywołująca metodę osobno dla każdego punktu.
-
 % =========================================================================
 \section{Wnioski}
 % =========================================================================
 
 \begin{itemize}
-    \item \textbf{Szybkość i dokładność:} Dla pierwiastków jednokrotnych metoda Jarratta potwierdziła 4.\ rząd zbieżności ($\mathrm{EOC} \approx 4{,}05$), zbiegając niemal dwukrotnie szybciej niż metoda Newtona. W precyzji \texttt{complex128} z deflacją i polerowaniem dorównuje lub lekko przewyższa wbudowaną funkcję \texttt{roots()}.
+    \item \textbf{Szybkość i dokładność:} Dla pierwiastków jednokrotnych metoda Jarratta (4.\ rząd) zbiega w $4\text{--}5$ iteracjach — niemal dwukrotnie szybciej niż metoda Newtona. W precyzji \texttt{complex128} osiąga dokładność nie gorszą (a często lepszą) niż wbudowana funkcja \texttt{roots()}.
     \item \textbf{Schemat Hornera:} Uogólniony schemat Hornera dwukrotnie zmniejsza błędy zaokrągleń względem ewaluacji naiwnej i pozwala efektywnie wyznaczać parę $(w(z), w'(z))$ bez obliczeń symbolicznych.
     \item \textbf{Wpływ precyzji:} Arytmetyka \texttt{complex64} (\texttt{single}) jest wystarczająca tylko dla niskich stopni i dobrze rozdzielonych zer; zawodzi dla bliskich klastrów (P4) i wielomianów źle uwarunkowanych (P5), deformując także granice fraktali.
     \item \textbf{Ograniczenia metody:} Czystej metody Jarratta nie należy stosować bez modyfikacji dla pierwiastków wielokrotnych (spadek rzędu do $p=1$ i limit dokładności $\varepsilon_{\mathrm{mach}}^{1/m}$ --- należy wówczas użyć np.\ równania $w(z)/w'(z) = 0$) ani dla wielomianów skrajnie źle uwarunkowanych w bazie potęgowej (jak $W_{20}$, gdzie konieczna jest zmiana bazy lub wyższa precyzja).

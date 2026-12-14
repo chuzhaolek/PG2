@@ -1,13 +1,16 @@
 %% MAIN Glowny skrypt testujacy metode Jarratta w dziedzinie zespolonej.
 % Uruchomienie: wpisac `main` w Command Window (w folderze z plikami .m).
-% Skrypt bada 6 wielomianow (P1-P6), porownuje metode Jarratta (double i single)
-% z funkcja wbudowana roots(), sprawdza bledy schematu Hornera, degradacje dla
-% pierwiastkow wielokrotnych, wielomian Wilkinsona oraz rysuje fraktale.
+% Skrypt bada 6 wielomianow (P1-P6), wyznaczajac wybrane miejsce zerowe
+% metoda Jarratta (w precyzji double i single) i porownujac wyniki z zerem
+% dokladnym oraz z funkcja wbudowana MATLAB-a roots() w 3 metrykach:
+%   1. blad bezwzgledny |z - z*|
+%   2. blad wzgledny    |z - z*| / |z*|
+%   3. blad rezydualny  |w(z)|
 
 clear; clc; close all;
 if ~exist('wykresy', 'dir'), mkdir('wykresy'); end
 
-%% KROK 1: Definiujemy 6 wielomianow testowych (wspolczynniki i dokladne zera)
+%% KROK 1: Definiujemy 6 wielomianow testowych (wspolczynniki, punkt startowy z0, dokladne zero)
 r2 = [1+1i; -2+1i; -1-2i; 2-1i];                % zera wielomianu o zespolonych a_k
 r4 = [1; 1.001; 1+0.001i; -2];                  % 3 bardzo bliskie zera (klaster 1e-3)
 
@@ -15,66 +18,83 @@ nazwy  = {'P1: z^3 - 1'; 'P2: zespolone a_k'; 'P3: (z-1)^3*(z+2)'; ...
           'P4: klaster (1e-3)'; 'P5: Wilkinson W_15'; 'P6: (z-2)^6'};
 wsp    = {[1, 0, 0, -1]; poly(r2); [1, -1, -3, 5, -2]; ...
           poly(r4); poly(1:15); [1, -12, 60, -160, 240, -192, 64]};
-zera_d = {[1; -0.5+1i*sqrt(3)/2; -0.5-1i*sqrt(3)/2]; r2; [1; 1; 1; -2]; ...
-          r4; (1:15).'; 2*ones(6, 1)};
+starty = [-0.3+1.2i; 1.4+1.3i; 1.45+0.25i; 1.0005+0.002i; 11.2+0.1i; 2.4+0.2i];
+zera_d = [-0.5+1i*sqrt(3)/2; 1+1i; 1; 1+0.001i; 11; 2];
 
 %% KROK 2: Porownanie 6 wielomianow (Jarratt double vs single vs MATLAB roots)
 blad_abs_d = zeros(6, 1); blad_wzg_d = zeros(6, 1); rezyduum_d = zeros(6, 1);
-blad_abs_s = zeros(6, 1); rezyduum_s = zeros(6, 1); blad_abs_r = zeros(6, 1);
-sr_iter_d  = zeros(6, 1);
+blad_abs_s = zeros(6, 1); blad_wzg_s = zeros(6, 1); rezyduum_s = zeros(6, 1);
+blad_abs_r = zeros(6, 1);
 
 for i = 1:6
-    c = wsp{i}; ze = zera_d{i};
+    c = wsp{i}; z0 = starty(i); ze = zera_d(i);
 
-    % Wyznaczamy zera nasza metoda (w double i single) oraz wbudowanym roots()
-    [rd, itd] = jarratt_all_roots(c, 1e-13, 150, 'double');
-    [rs, ~]   = jarratt_all_roots(c, 1e-6,  150, 'single');
-    rm        = roots(c);
+    % Wyznaczamy jedno miejsce zerowe w double i single oraz bierzemy najblizsze z roots()
+    [zd, ~] = jarratt_method(c, z0, 1e-13, 150, 'double');
+    [zs, ~] = jarratt_method(c, z0, 1e-6,  150, 'single');
+    r_mat = roots(c);
+    [~, idx] = min(abs(r_mat - ze));            % odpowiadajace zero z MATLAB roots()
+    zr = r_mat(idx);
 
-    % Liczymy 3 metryki bledow: bezwzgledny, wzgledny i rezydualny |w(z)|
-    [blad_abs_d(i), blad_wzg_d(i), rezyduum_d(i)] = policz_bledy(c, rd, ze);
-    [blad_abs_s(i), ~,             rezyduum_s(i)] = policz_bledy(c, rs, ze);
-    [blad_abs_r(i), ~,             ~            ] = policz_bledy(c, rm, ze);
-    sr_iter_d(i) = mean(itd);
+    % Liczymy 3 metryki: blad bezwzgledny, wzgledny i rezydualny |w(z)|
+    blad_abs_d(i) = abs(double(zd) - ze);
+    blad_wzg_d(i) = blad_abs_d(i) / abs(ze);
+    [wd, ~]       = horner_eval(c, double(zd), 'double');
+    rezyduum_d(i) = abs(wd);
+
+    blad_abs_s(i) = abs(double(zs) - ze);
+    blad_wzg_s(i) = blad_abs_s(i) / abs(ze);
+    [ws, ~]       = horner_eval(c, double(zs), 'double');
+    rezyduum_s(i) = abs(ws);
+
+    blad_abs_r(i) = abs(zr - ze);
 end
 
-% Wyswietlamy czytelna tabele wynikow w konsoli
-T = table(nazwy, blad_abs_d, blad_wzg_d, rezyduum_d, sr_iter_d, blad_abs_s, blad_abs_r, ...
-    'VariableNames', {'Wielomian','BladAbs_dbl','BladWzg_dbl','Rezyduum_dbl','SrIter','BladAbs_sgl','BladAbs_roots'});
+% Wyswietlamy tabele wynikow w konsoli (3 metryki: bezwzgledny, wzgledny, rezydualny)
+T = table(nazwy, blad_abs_d, blad_wzg_d, rezyduum_d, blad_abs_s, blad_wzg_s, rezyduum_s, blad_abs_r, ...
+    'VariableNames', {'Wielomian','BladAbs_dbl','BladWzg_dbl','Rezyduum_dbl', ...
+                      'BladAbs_sgl','BladWzg_sgl','Rezyduum_sgl','BladAbs_roots'});
 disp('=== TABELA POROWNAWCZA (6 wielomianow) ===');
 disp(T);
 
-% Wykres 1: Slupkowe porownanie bledow double vs single vs roots()
-figure('Color', 'w', 'Position', [100, 100, 900, 380]);
+% Wykres 1: Porownanie bledow double vs single vs roots()
+figure('Color', 'w', 'Position', [100, 100, 950, 380]);
+subplot(1, 2, 1);
 bar(max([blad_abs_d, blad_abs_s, blad_abs_r], 1e-17));
 set(gca, 'YScale', 'log', 'XTickLabel', {'P1','P2','P3','P4','P5','P6'});
-grid on; xlabel('Przypadek testowy'); ylabel('Maks. blad bezwzgledny |z - z^*|');
-title('Porownanie dokladnosci: Jarratt (double/single) vs MATLAB roots()');
-legend('Jarratt double (complex128)', 'Jarratt single (complex64)', 'MATLAB roots()', 'Location', 'northwest');
+grid on; xlabel('Przypadek testowy'); ylabel('Blad bezwzgledny |z - z^*|');
+title('Blad bezwzgledny: double vs single vs roots()');
+legend('Jarratt double', 'Jarratt single', 'MATLAB roots()', 'Location', 'northwest');
+
+subplot(1, 2, 2);
+bar(max([rezyduum_d, rezyduum_s], 1e-17));
+set(gca, 'YScale', 'log', 'XTickLabel', {'P1','P2','P3','P4','P5','P6'});
+grid on; xlabel('Przypadek testowy'); ylabel('Blad rezydualny |w(z)|');
+title('Blad rezydualny: complex128 vs complex64');
+legend('Jarratt double', 'Jarratt single', 'Location', 'northwest');
 saveas(gcf, fullfile('wykresy', 'fig_porownanie_precyzji.png'));
 
-%% KROK 3: Empiryczny rzad zbieznosci (Jarratt vs Newton) i pierwiastki wielokrotne
-[~, ~, hj] = jarratt_method([1,0,0,-1], 1.6+0.9i, 1e-15, 30, 'double', 'jarratt');
-[~, ~, hn] = jarratt_method([1,0,0,-1], 1.6+0.9i, 1e-15, 30, 'double', 'newton');
-fprintf('z^3 - 1: Jarratt EOC = %.2f (%d iter) | Newton EOC = %.2f (%d iter)\n', ...
-    policz_eoc(hj, 1), numel(hj)-1, policz_eoc(hn, 1), numel(hn)-1);
+%% KROK 3: Szybkosc zbieznosci (Jarratt vs Newton) i degradacja dla pierwiastkow wielokrotnych
+[~, it_j, hj] = jarratt_method([1,0,0,-1], 1.6+0.9i, 1e-15, 30, 'double', 'jarratt');
+[~, it_n, hn] = jarratt_method([1,0,0,-1], 1.6+0.9i, 1e-15, 30, 'double', 'newton');
+fprintf('z^3 - 1: Jarratt = %d iteracji | Newton = %d iteracji\n', it_j, it_n);
 
 figure('Color', 'w', 'Position', [100, 100, 950, 380]);
 subplot(1, 2, 1);                       % lewy panel: Jarratt (rzad 4) vs Newton (rzad 2)
 semilogy(0:numel(hj)-1, max(abs(hj-1), 1e-17), '-o', 'LineWidth', 1.6); hold on;
 semilogy(0:numel(hn)-1, max(abs(hn-1), 1e-17), '--s', 'LineWidth', 1.6);
-grid on; xlabel('Iteracja k'); ylabel('Blad |z_k - 1|');
-title('Zbieznosc: Jarratt vs Newton (z^3 - 1)');
-legend('Jarratt (rzad 4)', 'Newton (rzad 2)');
+grid on; xlabel('Iteracja k'); ylabel('Blad bezwzgledny |z_k - 1|');
+title('Szybkosc zbieznosci: Jarratt vs Newton (z^3 - 1)');
+legend(sprintf('Jarratt (%d iter.)', it_j), sprintf('Newton (%d iter.)', it_n));
 
 subplot(1, 2, 2);                       % prawy panel: degradacja dla m = 1, 2, 3
 for m = 1:3
     cm = poly([ones(1, m), -2]);        % wielomian (z - 1)^m * (z + 2)
-    [~, ~, hm] = jarratt_method(cm, 1.45+0.25i, 1e-14, 50, 'double', 'jarratt');
+    [zm, it_m, hm] = jarratt_method(cm, 1.45+0.25i, 1e-14, 50, 'double', 'jarratt');
     semilogy(0:numel(hm)-1, max(abs(hm-1), 1e-17), '-o', 'LineWidth', 1.4); hold on;
-    fprintf('Krotnosc m = %d: EOC = %.2f, blad koncowy = %.2e\n', m, policz_eoc(hm, 1), abs(hm(end)-1));
+    fprintf('Krotnosc m = %d: iter = %d, blad koncowy = %.2e\n', m, it_m, abs(zm - 1));
 end
-grid on; xlabel('Iteracja k'); ylabel('Blad |z_k - 1|');
+grid on; xlabel('Iteracja k'); ylabel('Blad bezwzgledny |z_k - 1|');
 title('Degradacja zbieznosci dla (z-1)^m(z+2)');
 legend('m = 1 (rzad 4)', 'm = 2 (liniowa)', 'm = 3 (liniowa)');
 saveas(gcf, fullfile('wykresy', 'fig_zbieznosc_i_wielokrotne.png'));
@@ -89,7 +109,7 @@ c6 = wsp{6};
 wn_d = ewaluacja_naiwna(c6, z_os, 'double');
 wn_s = ewaluacja_naiwna(c6, z_os, 'single');
 
-fprintf('\nEwaluacja (z-2)^6 — maks. blad:\n');
+fprintf('\nEwaluacja (z-2)^6 — maks. blad bezwzgledny:\n');
 fprintf('  double: Horner = %.2e | naiwna = %.2e\n', max(abs(wh_d - w_dokl)), max(abs(wn_d - w_dokl)));
 fprintf('  single: Horner = %.2e | naiwna = %.2e\n', max(abs(double(wh_s) - w_dokl)), max(abs(double(wn_s) - w_dokl)));
 
@@ -106,17 +126,20 @@ grid on; xlabel('z'); ylabel('|w_{num}(z) - w(z)|'); title('Bledy bezwzgledne ew
 legend('Horner (double)', 'Naiwna (double)', 'Horner (single)', 'Location', 'east');
 saveas(gcf, fullfile('wykresy', 'fig_horner_vs_naiwna.png'));
 
-%% KROK 5: Wielomian Wilkinsona W_15 (zla kondycja numeryczna)
+%% KROK 5: Wielomian Wilkinsona W_15 (test wektorowy dla startow wokol k = 1..15)
 c15 = poly(1:15); r15 = (1:15).';
-[r15_d, ~] = jarratt_all_roots(c15, 1e-13, 150, 'double');
-[r15_s, ~] = jarratt_all_roots(c15, 1e-6,  150, 'single');
+z0_w = r15 + 0.15 + 0.05i;              % punkty startowe blisko kazdego zera k = 1..15
+[r15_d, ~] = jarratt_method(c15, z0_w, 1e-13, 150, 'double');
+[r15_s, ~] = jarratt_method(c15, z0_w, 1e-6,  150, 'single');
 r15_m      = roots(c15);
+[~, ord]   = sort(real(r15_m));
+r15_m      = r15_m(ord);
 
-figure('Color', 'w', 'Position', [100, 100, 600, 380]);
-semilogy(1:15, abs(dopasuj(r15_d, r15) - r15), '-o', ...
-         1:15, abs(dopasuj(r15_s, r15) - r15), '--s', ...
-         1:15, abs(dopasuj(r15_m, r15) - r15), ':d', 'LineWidth', 1.4);
-grid on; xlabel('Numer pierwiastka k'); ylabel('Blad |z_k - k|');
+figure('Color', 'w', 'Position', [100, 100, 620, 380]);
+semilogy(1:15, max(abs(double(r15_d) - r15), 1e-17), '-o', ...
+         1:15, max(abs(double(r15_s) - r15), 1e-17), '--s', ...
+         1:15, max(abs(r15_m - r15),         1e-17), ':d', 'LineWidth', 1.4);
+grid on; xlabel('Numer pierwiastka k'); ylabel('Blad bezwzgledny |z_k - k|');
 title('Wielomian Wilkinsona W_{15}: wplyw zlego uwarunkowania');
 legend('Jarratt (double)', 'Jarratt (single)', 'MATLAB roots()', 'Location', 'northwest');
 saveas(gcf, fullfile('wykresy', 'fig_wilkinson.png'));
@@ -128,41 +151,11 @@ saveas(gcf, fullfile('wykresy', 'fig_fraktal_jarratt.png'));
 saveas(gcf, fullfile('wykresy', 'fig_fraktal_newton.png'));
 fprintf('\nFraktal z^3 - 1: Jarratt sr. %.2f iter. vs Newton sr. %.2f iter.\n', sr_j, sr_n);
 
-%% FUNKCJE POMOCNICZE (krotkie narzedzia do liczenia bledow w skrypcie)
-function [e_abs, e_rel, e_res] = policz_bledy(c, z_obl, z_dokl)
-    z_obl = dopasuj(double(z_obl), double(z_dokl));     % dopasowanie kolejnosci zer
-    roznice = abs(z_obl - double(z_dokl));
-    e_abs = max(roznice);                               % 1. blad bezwzgledny
-    e_rel = max(roznice ./ max(abs(double(z_dokl)), 1e-15)); % 2. blad wzgledny
-    [w_val, ~] = horner_eval(double(c), z_obl, 'double');
-    e_res = max(abs(w_val));                            % 3. blad rezydualny
-end
-
-function wynik = dopasuj(z_obl, z_dokl)
-    % Do kazdego dokladnego zera dobiera najblizsze wyznaczone zero (1-do-1)
-    n = numel(z_dokl); wynik = zeros(n, 1); uzyte = false(n, 1);
-    for j = 1:n
-        odl = abs(z_obl - z_dokl(j)); odl(uzyte) = Inf;
-        [~, idx] = min(odl);
-        wynik(j) = z_obl(idx); uzyte(idx) = true;
-    end
-end
-
-function p = policz_eoc(hist, z_dokl)
-    % 4. metryka: empiryczny rzad zbieznosci p = log(e_{k+1}/e_k) / log(e_k/e_{k-1})
-    e = abs(double(hist) - z_dokl);
-    e = e(e > 1e-14);                                   % pomijamy zera maszynowe
-    for k = 2:numel(e)
-        if e(k) >= 0.99 * e(k-1), e = e(1:k-1); break; end % stop przed szumem
-    end
-    if numel(e) < 3, p = NaN; return; end
-    ilorazy = log(e(3:end) ./ e(2:end-1)) ./ log(e(2:end-1) ./ e(1:end-2));
-    if numel(e) > 5, p = median(ilorazy); else, p = ilorazy(end); end
-end
-
+%% FUNKCJA POMOCNICZA: naiwna ewaluacja sum(a_k * z^k) do porownania z Hornerem
 function w = ewaluacja_naiwna(c, z, prec)
-    % Naiwne liczenie sumy a_k * z^k (do porownania bledow ze schematem Hornera)
     c = cast(c, prec); z = cast(z, prec); n = numel(c) - 1;
     w = zeros(size(z), prec);
-    for k = 1:(n+1), w = w + c(k) .* (z .^ (n - k + 1)); end
+    for k = 1:(n+1)
+        w = w + c(k) .* (z .^ (n - k + 1));
+    end
 end

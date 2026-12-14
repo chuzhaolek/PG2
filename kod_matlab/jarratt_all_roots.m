@@ -1,108 +1,86 @@
-function [all_roots, iters_per_root] = jarratt_all_roots(coeffs, tol, max_iter, precision)
-% JARRATT_ALL_ROOTS Wyznacza wszystkie zera wielomianu metoda Jarratta z deflacja.
+function [zera, iters_out] = jarratt_all_roots(coeffs, tol, max_iter, prec)
+% JARRATT_ALL_ROOTS Wyznacza wszystkie n pierwiastkow wielomianu metoda Jarratta.
 %
-%   [all_roots, iters_per_root] = JARRATT_ALL_ROOTS(coeffs, tol, max_iter, precision)
-%   znajduje wszystkie n pierwiastkow wielomianu stopnia n, laczac start
-%   wielopunktowy wokol srodka ciezkosci zer, deflacje syntetyczna Hornera
-%   oraz krotkie polerowanie na oryginalnym wielomianie.
+%   Algorytm szuka kolejno po jednym zerze (startujac z 24 punktow na okregach),
+%   doprecyzowuje je na oryginalnym wielomianie (polerowanie), a nastepnie
+%   obniza stopien wielomianu deflacja Hornera (dzielenie przez z - r).
 %
 %   Wejscie:
-%       coeffs    - wektor wspolczynnikow wielomianu [a_n, ..., a_0]
-%       tol       - (opcjonalnie) tolerancja zbieznosci
-%       max_iter  - (opcjonalnie) limit iteracji (domyslnie 100)
-%       precision - (opcjonalnie) 'double' (complex128) lub 'single' (complex64)
+%       coeffs    - wspolczynniki wielomianu [a_n, ..., a_0]
+%       tol       - tolerancja zbieznosci (domyslnie 1e-12 / 1e-5)
+%       max_iter  - limit iteracji na pierwiastek (domyslnie 100)
+%       prec      - 'double' (complex128) lub 'single' (complex64)
 %
 %   Wyjscie:
-%       all_roots      - wektor kolumnowy wyznaczonych pierwiastkow
-%       iters_per_root - liczba iteracji dla kazdego pierwiastka
+%       zera      - wektor wszystkich n wyznaczonych pierwiastkow
+%       iters_out - liczba iteracji dla kazdego pierwiastka
 %
 %   Przyklad wywolania:
-%       [r, it]   = jarratt_all_roots([1, -1, -3, 5, -2], 1e-12, 100, 'double');
-%       [r_s, ~]  = jarratt_all_roots([1, 0, 0, -1], 1e-5, 100, 'single');
-%       [r_w, ~]  = jarratt_all_roots(poly(1:15), 1e-13, 150, 'double');
+%       [r, it] = jarratt_all_roots([1, -1, -3, 5, -2], 1e-12, 100, 'double');
+%       [r, it] = jarratt_all_roots(poly(1:15), 1e-13, 150, 'double');
 
-    if nargin < 4 || isempty(precision), precision = 'double'; end
-    is_single = strcmpi(precision, 'single') || strcmpi(precision, 'complex64');
-    cls = 'double';
-    if is_single, cls = 'single'; end
+    % Krok 1: Wartosci domyslne i rzutowanie wspolczynnikow do prec
+    if nargin < 4 || isempty(prec), prec = 'double'; end
+    if strcmpi(prec, 'complex64'),  prec = 'single'; end
+    if strcmpi(prec, 'complex128'), prec = 'double'; end
     if nargin < 2 || isempty(tol)
-        if is_single, tol = 1e-5; else, tol = 1e-12; end
+        if strcmpi(prec, 'single'), tol = 1e-5; else, tol = 1e-12; end
     end
     if nargin < 3 || isempty(max_iter), max_iter = 100; end
 
-    % Usuniecie wiodacych zer i rzutowanie wspolczynnikow
-    c = coeffs(find(coeffs ~= 0, 1, 'first'):end);
-    p_orig = complex(cast(real(c(:).'), cls), cast(imag(c(:).'), cls));
-    p_curr = p_orig;
-    deg = numel(p_orig) - 1;
+    p_orig = complex(cast(real(coeffs), prec), cast(imag(coeffs), prec));
+    p = p_orig;                     % biezacy wielomian (bedzie dzielony)
+    n = numel(p) - 1;               % stopien wielomianu = liczba pierwiastkow
 
-    all_roots = complex(zeros(deg, 1, cls));
-    iters_per_root = zeros(deg, 1, 'int32');
-    k_out = 0;
+    zera      = complex(zeros(n, 1, prec));
+    iters_out = zeros(n, 1);
 
-    % Wyodrebnienie ewentualnych zer w z = 0 (np. gdy a_0 = 0)
-    while numel(p_curr) > 1 && p_curr(end) == 0
-        k_out = k_out + 1;
-        all_roots(k_out) = 0;
-        p_curr = p_curr(1:end-1);
-    end
+    % Krok 2: Wyznaczamy kolejne n pierwiastkow
+    for k = 1:n
+        m = numel(p) - 1;           % stopien aktualnego wielomianu p
 
-    % Kolejne szukanie pierwiastkow i deflacja Hornera
-    while numel(p_curr) > 2
-        k_out = k_out + 1;
-        m = numel(p_curr) - 1;
-
-        % Punkty startowe na dwoch okregach wokol centroidu zer (-a_{n-1}/(n*a_n))
-        zc = -double(p_curr(2)) / (m * double(p_curr(1)));
-        R = max(0.5, (abs(double(p_curr(end)) / double(p_curr(1))))^(1/m));
-        R = min(R, 0.2 * (double(realmax(cls))^(1/m)));
-        th1 = linspace(0, 2*pi, 13) + 0.13; th1(end) = [];
-        th2 = linspace(0, 2*pi, 13) + 0.71; th2(end) = [];
-        z_starts = zc + [0.45 * R * exp(1i * th1), 1.25 * R * exp(1i * th2)];
-
-        [cands, c_it, c_ok] = jarratt_method(p_curr, z_starts, tol, max_iter, cls);
-        [w_cand, ~] = horner_eval(p_curr, cands, cls);
-        res = abs(w_cand);
-
-        % Wybor najlepszego kandydata (preferujemy male rezyduum i mniejsze |z|)
-        good = find(c_ok & isfinite(res));
-        if ~isempty(good)
-            close_best = good(res(good) <= max(cast(100, cls) * min(res(good)), cast(tol, cls)));
-            [~, pos] = min(abs(cands(close_best)));
-            best = close_best(pos);
+        if p(end) == 0              % przypadek a_0 = 0 -> dokladne zero w z = 0
+            r = 0; it = 0;
+        elseif m == 1               % wielomian liniowy a*z + b = 0
+            r = -p(2) / p(1); it = 1;
         else
-            [~, best] = min(res);
+            % Rozmieszczamy 24 punkty startowe na dwoch okregach wokol srodka zer
+            srodek = -double(p(2)) / (m * double(p(1)));
+            R = max(0.5, abs(double(p(end)) / double(p(1)))^(1/m));
+            R = min(R, 0.2 * double(realmax(prec))^(1/m)); % ochrona przed Inf w single
+            katy = linspace(0, 2*pi, 13); katy(end) = [];
+            starty = srodek + [0.45*R*exp(1i*(katy+0.13)), 1.25*R*exp(1i*(katy+0.71))];
+
+            % Szukamy zera naraz z 24 punktow startowych i wybieramy najlepszy
+            [kand, it_k] = jarratt_method(p, starty, tol, max_iter, prec);
+            [res, ~] = horner_eval(p, kand, prec);
+            res = abs(res);
+            % Sposrod najlepszych rezyduow bierzemy mniejsze |z| (stabilna deflacja)
+            dobre = find(isfinite(res) & res <= max(100 * min(res), tol));
+            if isempty(dobre), [~, best] = min(res);
+            else, [~, pos] = min(abs(kand(dobre))); best = dobre(pos);
+            end
+            r = kand(best); it = it_k(best);
         end
 
-        r_raw = cands(best);
-        it_raw = c_it(best);
-
-        % Polerowanie znalezionego zera na oryginalnym wielomianie
-        r_final = r_raw;
-        [r_pol, it_pol, ok_pol] = jarratt_method(p_orig, r_raw, tol, 15, cls);
-        [w_old, ~] = horner_eval(p_orig, r_raw, cls);
-        [w_new, ~] = horner_eval(p_orig, r_pol, cls);
-        if ok_pol && abs(r_pol - r_raw) <= cast(1e-2, cls) * max(cast(1, cls), abs(r_raw)) && abs(w_new) <= abs(w_old)
-            r_final = r_pol;
-            it_raw = it_raw + it_pol;
+        % Krok 3: Krotkie polerowanie na oryginalnym wielomianie (usuwa blad deflacji)
+        [r_pol, it_p] = jarratt_method(p_orig, r, tol, 15, prec);
+        [w1, ~] = horner_eval(p_orig, r, prec);
+        [w2, ~] = horner_eval(p_orig, r_pol, prec);
+        if abs(r_pol - r) <= 1e-2 * max(1, abs(r)) && abs(w2) <= abs(w1)
+            zera(k) = r_pol; iters_out(k) = it + it_p;
+        else
+            zera(k) = r;     iters_out(k) = it;
         end
 
-        all_roots(k_out) = r_final;
-        iters_per_root(k_out) = it_raw;
-
-        % Deflacja syntetyczna Hornera: p_curr(z) / (z - r_raw)
-        q = complex(zeros(1, m, cls));
-        q(1) = p_curr(1);
-        for j = 2:m
-            q(j) = q(j-1) * r_raw + p_curr(j);
+        % Krok 4: Deflacja Hornera — dzielimy wielomian p(z) przez (z - r)
+        if m > 1
+            q = complex(zeros(1, m, prec));
+            q(1) = p(1);
+            for j = 2:m
+                q(j) = q(j-1) * r + p(j);
+            end
+            p = q;
         end
-        p_curr = q;
-    end
-
-    % Ostatni pierwiastek z rownania liniowego a*z + b = 0
-    if numel(p_curr) == 2
-        k_out = k_out + 1;
-        all_roots(k_out) = -p_curr(2) / p_curr(1);
-        iters_per_root(k_out) = 1;
     end
 end

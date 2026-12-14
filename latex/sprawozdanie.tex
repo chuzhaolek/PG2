@@ -21,8 +21,8 @@
     \textbf{\Large Projekt 1 (P1): Wyznaczanie zer wielomianu w dziedzinie zespolonej metodą Jarratta}
 }
 \author{%
-    [Imię Nazwisko 1, nr indeksu] \quad \and \quad [Imię Nazwisko 2, nr indeksu]\\[0.15cm]
-    {\small Grupa: [nr grupy]}
+    Oleksandr Chuzha \quad \and \quad Paweł Kliniewski\\[0.15cm]
+    {\small}
 }
 \date{\today}
 
@@ -80,13 +80,13 @@ Program został zaimplementowany w języku MATLAB bez użycia narzędzi symbolic
 \toprule
 \textbf{Plik} & \textbf{Opis działania} & \textbf{Wejście / Wyjście} \\
 \midrule
-\texttt{horner\_eval.m} & Zwektoryzowany uogólniony schemat Hornera dla $w(z)$ i $w'(z)$ w precyzji \texttt{double} lub \texttt{single}. & We: \texttt{coeffs}, \texttt{z}, \texttt{precision} \newline Wy: \texttt{w}, \texttt{dw} \\
+\texttt{horner\_eval.m} & Zwektoryzowany uogólniony schemat Hornera dla $w(z)$ i $w'(z)$ w precyzji \texttt{double} lub \texttt{single}. & We: \texttt{coeffs}, \texttt{z}, \texttt{prec} \newline Wy: \texttt{w}, \texttt{dw} \\
 \addlinespace
-\texttt{jarratt\_method.m} & Główna funkcja metody Jarratta (z opcją \texttt{'newton'} do porównań), w pełni zwektoryzowana po tablicy punktów startowych \texttt{z0}. & We: \texttt{coeffs}, \texttt{z0}, \texttt{tol}, \texttt{max\_iter}, \texttt{precision}, \texttt{method} \newline Wy: \texttt{z\_out}, \texttt{iters}, \texttt{converged}, \texttt{history} \\
+\texttt{jarratt\_method.m} & Główna funkcja metody Jarratta (z opcją \texttt{'newton'} do porównań), w pełni zwektoryzowana po tablicy punktów startowych \texttt{z0}. & We: \texttt{coeffs}, \texttt{z0}, \texttt{tol}, \texttt{max\_iter}, \texttt{prec}, \texttt{metoda} \newline Wy: \texttt{z}, \texttt{iters}, \texttt{hist} \\
 \addlinespace
-\texttt{jarratt\_all\_roots.m} & Wyznaczanie wszystkich $n$ pierwiastków: start wielopunktowy na okręgach wokół centroidu zer, deflacja Hornera oraz krótkie polerowanie na oryginalnym wielomianie. & We: \texttt{coeffs}, \texttt{tol}, \texttt{max\_iter}, \texttt{precision} \newline Wy: \texttt{all\_roots}, \texttt{iters\_per\_root} \\
+\texttt{jarratt\_all\_roots.m} & Wyznaczanie wszystkich $n$ pierwiastków: start wielopunktowy na okręgach wokół centroidu zer, deflacja Hornera oraz krótkie polerowanie na oryginalnym wielomianie. & We: \texttt{coeffs}, \texttt{tol}, \texttt{max\_iter}, \texttt{prec} \newline Wy: \texttt{zera}, \texttt{iters\_out} \\
 \addlinespace
-\texttt{jarratt\_fractal.m} & Generowanie i rysowanie fraktali Newtona--Jarratta (obszary zbieżności oraz mapa liczby iteracji na siatce $N \times N$). & We: \texttt{coeffs}, \texttt{x\_lim}, \texttt{y\_lim}, \texttt{N}, \texttt{tol}, \texttt{max\_iter}, \texttt{precision}, \texttt{method}, \texttt{make\_plot} \newline Wy: \texttt{root\_idx}, \texttt{iters}, \texttt{conv\_rate}, \texttt{mean\_iters} \\
+\texttt{jarratt\_fractal.m} & Generowanie i rysowanie fraktali Newtona--Jarratta (obszary zbieżności oraz mapa liczby iteracji na siatce $N \times N$). & We: \texttt{coeffs}, \texttt{lim}, \texttt{N}, \texttt{tol}, \texttt{max\_iter}, \texttt{prec}, \texttt{metoda} \newline Wy: \texttt{root\_idx}, \texttt{iters}, \texttt{sr\_iter} \\
 \addlinespace
 \texttt{main.m} & Główny skrypt testujący: uruchamia wszystkie eksperymenty dla 6 wielomianów, wyświetla tabele i zapisuje wykresy w \texttt{wykresy/}. & Uruchamiany komendą \texttt{main}. \\
 \bottomrule

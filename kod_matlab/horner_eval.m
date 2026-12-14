@@ -1,44 +1,35 @@
-function [w, dw] = horner_eval(coeffs, z, precision)
-% HORNER_EVAL Uogolniony schemat Hornera dla wielomianu i jego pochodnej.
-%
-%   [w, dw] = HORNER_EVAL(coeffs, z, precision)
-%   oblicza jednoczesnie wartosc wielomianu w(z) oraz jego pierwszej pochodnej
-%   w'(z) w punktach zespolonych z (skalar, wektor lub macierz) bez uzycia
-%   obliczen symbolicznych.
+function [w, dw] = horner_eval(coeffs, z, prec)
+% HORNER_EVAL Oblicza wartosc wielomianu w(z) i pochodnej w'(z) schematem Hornera.
 %
 %   Wejscie:
-%       coeffs    - wektor wspolczynnikow [a_n, a_{n-1}, ..., a_0]
-%       z         - punkt lub tablica punktow zespolonych
-%       precision - (opcjonalnie) 'double' (domyslnie, complex128) lub
-%                   'single' (complex64)
+%       coeffs - wspolczynniki wielomianu [a_n, a_{n-1}, ..., a_0]
+%       z      - punkt lub macierz punktow zespolonych (dziala wektorowo)
+%       prec   - precyzja: 'double' (domyslnie, complex128) lub 'single' (complex64)
 %
 %   Wyjscie:
-%       w         - wartosci wielomianu w(z)
-%       dw        - wartosci pochodnej w'(z)
+%       w      - wartosc wielomianu w(z)
+%       dw     - wartosc pierwszej pochodnej w'(z)
 %
 %   Przyklad wywolania:
 %       [w, dw] = horner_eval([1, 0, 0, -1], 1 + 1i, 'double');
-%       [w_s, dw_s] = horner_eval([1, -1, -3, 5, -2], [0, 1+1i, -2], 'single');
+%       [w, dw] = horner_eval([1, 0, 0, -1], [0, 1+1i], 'single');
 
-    if nargin < 3 || isempty(precision)
-        precision = 'double';
-    end
+    % Krok 1: Domyslna precyzja to 'double' (obslugujemy tez nazwy complex64/128)
+    if nargin < 3 || isempty(prec), prec = 'double'; end
+    if strcmpi(prec, 'complex64'),  prec = 'single'; end
+    if strcmpi(prec, 'complex128'), prec = 'double'; end
 
-    % Rzutowanie danych do wybranej precyzji (single = complex64, double = complex128)
-    if strcmpi(precision, 'single') || strcmpi(precision, 'complex64')
-        c = complex(single(real(coeffs)), single(imag(coeffs)));
-        z = complex(single(real(z)), single(imag(z)));
-        dw = complex(zeros(size(z), 'single'));
-    else
-        c = complex(double(real(coeffs)), double(imag(coeffs)));
-        z = complex(double(real(z)), double(imag(z)));
-        dw = complex(zeros(size(z), 'double'));
-    end
+    % Krok 2: Zamieniamy dane na zadana precyzje zespolona (single albo double)
+    c = complex(cast(real(coeffs), prec), cast(imag(coeffs), prec));
+    z = complex(cast(real(z), prec), cast(imag(z), prec));
 
-    % Uogolniony schemat Hornera (zwektoryzowany po wszystkich elementach z)
-    w = repmat(c(1), size(z));
+    % Krok 3: Inicjalizacja zmiennych dla uogolnionego schematu Hornera
+    w  = c(1) * ones(size(z), prec);    % w(z) startuje od wspolczynnika a_n
+    dw = complex(zeros(size(z), prec)); % w'(z) startuje od 0
+
+    % Krok 4: Petla Hornera — w jednym przebiegu liczy w(z) oraz w'(z)
     for k = 2:numel(c)
-        dw = dw .* z + w;
-        w = w .* z + c(k);
+        dw = dw .* z + w;               % aktualizacja pochodnej
+        w  = w  .* z + c(k);            % aktualizacja wartosci wielomianu
     end
 end
